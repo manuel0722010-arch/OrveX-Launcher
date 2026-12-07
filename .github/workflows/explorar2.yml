@@ -1,0 +1,48 @@
+name: Explorar Pojav 2
+
+on:
+  workflow_dispatch:
+
+jobs:
+  explorar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar Pojav
+        run: git clone --depth 1 -b v3_openjdk https://github.com/PojavLauncherTeam/PojavLauncher.git pojav
+
+      - name: Descargar y abrir el APK de Pojav
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk apkx
+          gh release download --repo PojavLauncherTeam/PojavLauncher --pattern '*.apk' --dir apk
+          unzip -q apk/*.apk -d apkx
+
+      - name: Resumen
+        run: |
+          {
+            echo "== SIMBOLOS JNI DE libpojavexec.so (arm64) =="
+            nm -D --defined-only apkx/lib/arm64-v8a/libpojavexec.so | grep -i java_ || true
+            echo
+            echo "== SIMBOLOS JNI DE liblwjgl.so (arm64) =="
+            nm -D --defined-only apkx/lib/arm64-v8a/liblwjgl.so | grep -i java_ | head -40 || true
+            echo
+            echo "== LISTA DE ARCHIVOS JAVA (ruta y tamano) =="
+            find pojav/app_pojavlauncher/src/main/java -name '*.java' -printf '%p %s\n' | sort
+            echo
+            for n in JREUtils.java CallbackBridge.java Architecture.java; do
+              f=$(find pojav -name "$n" | head -1)
+              echo "=================== $f"
+              cat "$f"
+            done
+            for f in pojav/app_pojavlauncher/src/main/jni/jre_launcher.c pojav/app_pojavlauncher/src/main/jni/environ/environ.h pojav/app_pojavlauncher/src/main/jni/Android.mk; do
+              echo "=================== $f"
+              cat "$f"
+            done
+          } > resultado2.txt 2>&1
+          wc -l resultado2.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pojav-info2
+          path: resultado2.txt

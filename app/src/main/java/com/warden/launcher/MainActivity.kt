@@ -146,6 +146,32 @@ object Mc {
     }
 }
 
+object Account {
+    var name by mutableStateOf("")
+    var premium by mutableStateOf(false)
+
+    fun load(ctx: Context) {
+        val p = ctx.getSharedPreferences("account", Context.MODE_PRIVATE)
+        name = p.getString("name", "") ?: ""
+        premium = p.getBoolean("premium", false)
+    }
+
+    fun save(ctx: Context, n: String, prem: Boolean) {
+        ctx.getSharedPreferences("account", Context.MODE_PRIVATE)
+            .edit().putString("name", n).putBoolean("premium", prem).apply()
+        name = n
+        premium = prem
+    }
+
+    fun clear(ctx: Context) {
+        ctx.getSharedPreferences("account", Context.MODE_PRIVATE).edit().clear().apply()
+        name = ""
+        premium = false
+    }
+
+    fun valid(n: String) = Regex("^[A-Za-z0-9_]{3,16}$").matches(n)
+}
+
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -154,8 +180,9 @@ class MainActivity : ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         }
+        Account.load(this)
         Mc.loadVersions()
-        setContent { App() }
+        setContent { if (Account.name.isEmpty()) LoginScreen() else App() }
     }
 }
 
@@ -208,6 +235,7 @@ fun App() {
                         )
                         Spacer(Modifier.height(6.dp))
                         Text("RZ Launcher", fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text(Account.name + if (Account.premium) " · Premium" else " · Offline", fontSize = 12.sp)
                         Spacer(Modifier.height(16.dp))
                         NavItem("Jugar", tab == 0) { tab = 0 }
                         NavItem("Versiones", tab == 1) { tab = 1 }
@@ -274,6 +302,7 @@ fun VersionsScreen() {
 
 @Composable
 fun SettingsScreen() {
+    val ctx = LocalContext.current
     var lowRes by remember { mutableStateOf(true) }
     var lowRender by remember { mutableStateOf(true) }
     Text("Ajustes", fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -284,5 +313,52 @@ fun SettingsScreen() {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Text("Distancia de render baja"); Switch(lowRender, { lowRender = it })
     }
+    Spacer(Modifier.height(8.dp))
+    OutlinedButton(onClick = { Account.clear(ctx) }) { Text("Cambiar cuenta") }
+    Spacer(Modifier.height(8.dp))
     Text("Estos ajustes se aplicarán cuando el juego pueda abrirse (Fase 3).")
+}
+
+@Composable
+fun LoginScreen() {
+    val ctx = LocalContext.current
+    var n by remember { mutableStateOf("") }
+    var msg by remember { mutableStateOf("") }
+    MaterialTheme(colorScheme = darkColorScheme(primary = Purple)) {
+        Surface(color = Color.Black, contentColor = Color.White, modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Image(
+                    painterResource(R.drawable.bg_forest), null,
+                    Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+                )
+                Box(Modifier.fillMaxSize().background(Color(0x55000000)))
+                Glass(Modifier.width(420.dp)) {
+                    Text("Bienvenido a RZ Launcher", fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = n,
+                        onValueChange = { n = it.take(16) },
+                        label = { Text("Nombre de Minecraft") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            if (Account.valid(n)) Account.save(ctx, n, false)
+                            else msg = "Usa de 3 a 16 letras, números o _"
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Entrar sin premium") }
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { msg = "El inicio con cuenta Microsoft (premium) llega en la Fase 3" },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text("Entrar con Microsoft (premium)") }
+                    Spacer(Modifier.height(6.dp))
+                    Text(msg, fontSize = 13.sp)
+                }
+            }
+        }
+    }
 }

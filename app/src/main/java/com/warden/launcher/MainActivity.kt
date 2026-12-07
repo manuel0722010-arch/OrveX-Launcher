@@ -9,6 +9,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -240,12 +242,14 @@ fun App() {
                         NavItem("Jugar", tab == 0) { tab = 0 }
                         NavItem("Versiones", tab == 1) { tab = 1 }
                         NavItem("Ajustes", tab == 2) { tab = 2 }
+                        NavItem("Prueba Java", tab == 3) { tab = 3 }
                     }
                     Glass(Modifier.weight(1f).fillMaxHeight()) {
                         when (tab) {
                             0 -> PlayScreen()
                             1 -> VersionsScreen()
-                            else -> SettingsScreen()
+                            2 -> SettingsScreen()
+                            else -> JavaScreen()
                         }
                     }
                 }
@@ -360,5 +364,19 @@ fun LoginScreen() {
                 }
             }
         }
+    }
+}
+
+@Composable
+fun JavaScreen() {
+    val ctx = LocalContext.current
+    Text("Prueba de Java", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+    Spacer(Modifier.height(8.dp))
+    Button(enabled = !JavaTest.running, onClick = { JavaTest.run(ctx) }) {
+        Text(if (JavaTest.running) "Trabajando..." else "Probar Java")
+    }
+    Spacer(Modifier.height(8.dp))
+    Column(Modifier.fillMaxWidth().heightIn(max = 230.dp).verticalScroll(rememberScrollState())) {
+        Text(JavaTest.log, fontSize = 12.sp)
     }
 }

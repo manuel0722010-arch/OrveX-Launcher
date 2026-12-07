@@ -1,0 +1,115 @@
+package com.warden.launcher
+
+import android.content.Context
+import android.system.Os
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.oracle.dalvik.VMLauncher
+import net.kdt.pojavlaunch.utils.JREUtils
+import org.apache.commons.compress.archivers.tar.TarArchiveInputStream
+import org.apache.commons.compress.compressors.xz.XZCompressorInputStream
+import java.io.BufferedInputStream
+import java.io.File
+import java.io.FileDescriptor
+import java.io.FileOutputStream
+
+object JavaTest {
+    var log by mutableStateOf("")
+    var running by mutableStateOf(false)
+
+    private fun p(s: String) {
+        log += s + "\n"
+    }
+
+    private fun extract(ctx: Context, asset: String, dest: File) {
+        val base = dest.canonicalPath
+        ctx.assets.open(asset).use { raw ->
+            TarArchiveInputStream(XZCompressorInputStream(BufferedInputStream(raw))).use { tar ->
+                var e = tar.nextTarEntry
+                while (e != null) {
+                    val out = File(dest, e.name)
+                    if (out.canonicalPath.startsWith(base)) {
+                        if (e.isDirectory) {
+                            out.mkdirs()
+                        } else if (e.isSymbolicLink) {
+                            out.parentFile?.mkdirs()
+                            out.delete()
+                            Os.symlink(e.linkName, out.path)
+                        } else {
+                            out.parentFile?.mkdirs()
+                            out.outputStream().use { tar.copyTo(it) }
+                            if ((e.mode and 0x49) != 0) out.setExecutable(true)
+                        }
+                    }
+                    e = tar.nextTarEntry
+                }
+            }
+        }
+    }
+
+    fun run(ctx: Context) {
+        if (running) return
+        running = true
+        log = ""
+        val app = ctx.applicationContext
+        Thread {
+            try {
+                // El Java debe vivir en almacenamiento interno (el externo no permite ejecutar)
+                val jre = File(app.filesDir, "runtimes/jre8")
+                if (!File(jre, ".ok").exists()) {
+                    p("Extrayendo Java 8 (puede tardar un minuto)...")
+                    jre.mkdirs()
+                    extract(app, "components/jre/universal.tar.xz", jre)
+                    extract(app, "components/jre/bin-arm64.tar.xz", jre)
+                    File(jre, ".ok").writeText("ok")
+                }
+                p("Java en: ${jre.path}")
+                val arch = listOf("aarch64", "arm64").firstOrNull { File(jre, "lib/$it").isDirectory }
+                    ?: throw Exception("No se encontró la carpeta lib/aarch64 dentro del Java")
+                val libDir = File(jre, "lib/$arch").path
+                val native = app.applicationInfo.nativeLibraryDir
+                val server = if (File(libDir, "server/libjvm.so").exists()) "$libDir/server" else "$libDir/client"
+                val ld = "$libDir/jli:$libDir:/system/lib64:/vendor/lib64:/vendor/lib64/hw:$native"
+
+                Os.setenv("JAVA_HOME", jre.path, true)
+                Os.setenv("HOME", app.filesDir.path, true)
+                Os.setenv("TMPDIR", app.cacheDir.path, true)
+                Os.setenv("POJAV_NATIVEDIR", native, true)
+                Os.setenv("LD_LIBRARY_PATH", ld, true)
+                Os.setenv("PATH", jre.path + "/bin:" + (Os.getenv("PATH") ?: ""), true)
+
+                p("Cargando libpojavexec...")
+                System.loadLibrary("pojavexec")
+                JREUtils.setLdLibraryPath("$server:$ld")
+                for (n in listOf(
+                    "$libDir/jli/libjli.so", "$server/libjvm.so", "$libDir/libverify.so",
+                    "$libDir/libjava.so", "$libDir/libnet.so", "$libDir/libnio.so"
+                )) {
+                    p("dlopen ${File(n).name}: " + JREUtils.dlopen(n))
+                }
+                JREUtils.chdir(app.filesDir.path)
+
+                p("Lanzando java -version ...")
+                val logFile = File(app.cacheDir, "java_test.log")
+                logFile.delete()
+                val saveOut = Os.dup(FileDescriptor.out)
+                val saveErr = Os.dup(FileDescriptor.err)
+                var code: Int
+                FileOutputStream(logFile).use { f ->
+                    Os.dup2(f.fd, 1)
+                    Os.dup2(f.fd, 2)
+                    code = VMLauncher.launchJVM(arrayOf("java", "-Xms32M", "-Xmx256M", "-version"))
+                }
+                Os.dup2(saveOut, 1)
+                Os.dup2(saveErr, 2)
+                p("Código de salida: $code")
+                p("--- salida de Java ---")
+                p(if (logFile.exists()) logFile.readText() else "(sin salida)")
+            } catch (t: Throwable) {
+                p("ERROR: ${t.javaClass.simpleName}: ${t.message}")
+            }
+            running = false
+        }.start()
+    }
+}

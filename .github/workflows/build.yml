@@ -19,6 +19,19 @@ jobs:
         with:
           gradle-version: 8.9
 
+      - name: Traer componentes de Pojav (Java y librerias nativas)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p pojav-apk pojav-x
+          gh release download --repo PojavLauncherTeam/PojavLauncher --pattern '*.apk' --dir pojav-apk
+          unzip -q pojav-apk/*.apk -d pojav-x
+          mkdir -p app/src/main/jniLibs/arm64-v8a app/src/main/assets/components
+          cp pojav-x/lib/arm64-v8a/*.so app/src/main/jniLibs/arm64-v8a/
+          mkdir -p app/src/main/assets/components/jre
+          cp pojav-x/assets/components/jre/universal.tar.xz pojav-x/assets/components/jre/bin-arm64.tar.xz app/src/main/assets/components/jre/
+          ls -la app/src/main/jniLibs/arm64-v8a app/src/main/assets/components/jre
+
       - name: Compilar
         run: gradle assembleDebug --stacktrace
 

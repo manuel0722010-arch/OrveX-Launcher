@@ -1,0 +1,41 @@
+name: Explorar Pojav
+
+on:
+  workflow_dispatch:
+
+jobs:
+  explorar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar Pojav
+        run: git clone --depth 1 -b v3_openjdk https://github.com/PojavLauncherTeam/PojavLauncher.git pojav
+
+      - name: Descargar APK de la ultima release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p apk
+          gh release list --repo PojavLauncherTeam/PojavLauncher --limit 5 || true
+          gh release download --repo PojavLauncherTeam/PojavLauncher --pattern '*.apk' --dir apk || echo "sin apk"
+
+      - name: Resumen
+        run: |
+          {
+            echo "== APK DESCARGADOS =="; ls -la apk
+            echo "== CARPETAS DE POJAV =="
+            find pojav -maxdepth 5 -path pojav/.git -prune -o -type d -print | sort | head -200
+            echo "== JNI =="
+            find pojav/app_pojavlauncher/src/main/jni -maxdepth 2 | sort | head -100
+            echo "== ASSETS =="
+            find pojav/app_pojavlauncher/src/main/assets -maxdepth 3 | sort | head -100
+            echo "== JRE_LWJGL3GLFW =="
+            find pojav/jre_lwjgl3glfw -maxdepth 6 -type f | head -100
+            echo "== CONTENIDO DE LOS APK =="
+            for f in apk/*.apk; do echo "-- $f"; unzip -l "$f" | grep -E "assets/components|lib/|tar.xz|\.jar" | head -150; done
+          } > resultado.txt 2>&1
+          head -40 resultado.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pojav-info
+          path: resultado.txt

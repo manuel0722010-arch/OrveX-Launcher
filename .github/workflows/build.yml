@@ -38,7 +38,12 @@ jobs:
           ls -la app/src/main/jniLibs/arm64-v8a app/src/main/assets/components/jre
 
       - name: Compilar
-        run: gradle assembleDebug --stacktrace
+        run: |
+          gradle assembleDebug --console=plain > build.log 2>&1 || {
+            echo "=============== RESUMEN DE ERRORES ==============="
+            grep -nE "^e: |error:|What went wrong|Execution failed|Caused by|Duplicate|duplicate" -A4 build.log | head -60
+            exit 1
+          }
 
       - uses: actions/upload-artifact@v4
         with:

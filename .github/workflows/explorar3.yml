@@ -1,0 +1,39 @@
+name: Explorar Pojav 3
+
+on:
+  workflow_dispatch:
+
+jobs:
+  explorar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clonar Pojav
+        run: git clone --depth 1 -b v3_openjdk https://github.com/PojavLauncherTeam/PojavLauncher.git pojav
+
+      - name: Resumen
+        run: |
+          J=pojav/app_pojavlauncher/src/main/jni
+          {
+            echo "== TODAS LAS REFERENCIAS A CLASES Y METODOS JAVA EN EL CODIGO NATIVO =="
+            grep -rnE "FindClass|GetStaticMethodID|GetMethodID|GetStaticFieldID|GetFieldID" $J | cut -c1-260
+            echo
+            echo "== JNI_OnLoad =="
+            grep -rn "JNI_OnLoad" $J
+            for f in $(grep -rl "JNI_OnLoad" $J); do
+              n=$(grep -n "JNI_OnLoad" "$f" | head -1 | cut -d: -f1)
+              echo "=================== $f (desde linea $n)"
+              sed -n "${n},$((n+70))p" "$f"
+            done
+            for f in pojav/app_pojavlauncher/src/main/java/org/lwjgl/glfw/CallbackBridge.java \
+                     pojav/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/Logger.java \
+                     pojav/app_pojavlauncher/src/main/java/com/oracle/dalvik/VMLauncher.java; do
+              echo "=================== $f"
+              cat "$f"
+            done
+          } > resultado3.txt 2>&1
+          wc -l resultado3.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pojav-info3
+          path: resultado3.txt

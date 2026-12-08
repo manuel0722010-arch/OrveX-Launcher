@@ -18,8 +18,17 @@ object JavaTest {
     var log by mutableStateOf("")
     var running by mutableStateOf(false)
 
+    private var progressFile: File? = null
+
     private fun p(s: String) {
         log += s + "\n"
+        try { progressFile?.appendText(s + "\n") } catch (_: Exception) {}
+    }
+
+    fun loadPrevious(ctx: Context) {
+        if (running || log.isNotEmpty()) return
+        val f = File(ctx.applicationContext.filesDir, "java_progress.log")
+        if (f.exists() && f.length() > 0) log = "Registro de la última vez:\n" + f.readText()
     }
 
     private fun extract(ctx: Context, asset: String, dest: File) {
@@ -53,6 +62,7 @@ object JavaTest {
         running = true
         log = ""
         val app = ctx.applicationContext
+        progressFile = File(app.filesDir, "java_progress.log").also { it.writeText("") }
         Thread {
             try {
                 // El Java debe vivir en almacenamiento interno (el externo no permite ejecutar)

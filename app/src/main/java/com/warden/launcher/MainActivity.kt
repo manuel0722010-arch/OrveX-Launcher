@@ -370,6 +370,7 @@ fun LoginScreen() {
 @Composable
 fun JavaScreen() {
     val ctx = LocalContext.current
+    LaunchedEffect(Unit) { JavaTest.loadPrevious(ctx) }
     Text("Prueba de Java", fontSize = 26.sp, fontWeight = FontWeight.Bold)
     Spacer(Modifier.height(8.dp))
     Button(enabled = !JavaTest.running, onClick = { JavaTest.run(ctx) }) {

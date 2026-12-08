@@ -1,7 +1,6 @@
 package org.lwjgl.glfw;
 
 import androidx.annotation.Keep;
-import dalvik.annotation.optimization.CriticalNative;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -43,14 +42,14 @@ public class CallbackBridge {
     @Keep
     private static void onGrabStateChanged(final boolean grabbing) { isGrabbing = grabbing; }
 
-    @Keep @CriticalNative public static native void nativeSetUseInputStackQueue(boolean useInputStackQueue);
-    @Keep @CriticalNative private static native boolean nativeSendChar(char codepoint);
-    @Keep @CriticalNative private static native boolean nativeSendCharMods(char codepoint, int mods);
-    @Keep @CriticalNative private static native void nativeSendKey(int key, int scancode, int action, int mods);
-    @Keep @CriticalNative private static native void nativeSendCursorPos(float x, float y);
-    @Keep @CriticalNative private static native void nativeSendMouseButton(int button, int action, int mods);
-    @Keep @CriticalNative private static native void nativeSendScroll(double xoffset, double yoffset);
-    @Keep @CriticalNative private static native void nativeSendScreenSize(int width, int height);
+    @Keep public static native void nativeSetUseInputStackQueue(boolean useInputStackQueue);
+    @Keep private static native boolean nativeSendChar(char codepoint);
+    @Keep private static native boolean nativeSendCharMods(char codepoint, int mods);
+    @Keep private static native void nativeSendKey(int key, int scancode, int action, int mods);
+    @Keep private static native void nativeSendCursorPos(float x, float y);
+    @Keep private static native void nativeSendMouseButton(int button, int action, int mods);
+    @Keep private static native void nativeSendScroll(double xoffset, double yoffset);
+    @Keep private static native void nativeSendScreenSize(int width, int height);
     public static native void nativeSetWindowAttrib(int attrib, int value);
     private static native ByteBuffer nativeCreateGamepadButtonBuffer();
     private static native ByteBuffer nativeCreateGamepadAxisBuffer();

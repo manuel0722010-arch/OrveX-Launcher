@@ -31,9 +31,9 @@ jobs:
           mkdir -p app/src/main/assets/components/jre
           cp pojav-x/assets/components/jre/universal.tar.xz pojav-x/assets/components/jre/bin-arm64.tar.xz app/src/main/assets/components/jre/
           git clone --depth 1 -b v3_openjdk https://github.com/PojavLauncherTeam/PojavLauncher.git pojav-src
-          mkdir -p app/src/main/java/dalvik/annotation/optimization app/src/main/java/net/kdt/pojavlaunch
-          cp pojav-src/app_pojavlauncher/src/main/java/dalvik/annotation/optimization/CriticalNative.java app/src/main/java/dalvik/annotation/optimization/
+          mkdir -p app/src/main/java/net/kdt/pojavlaunch
           cp pojav-src/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/CriticalNativeTest.java app/src/main/java/net/kdt/pojavlaunch/
+          sed -i 's/@CriticalNative//; /^import dalvik.annotation.optimization.CriticalNative;/d' app/src/main/java/net/kdt/pojavlaunch/CriticalNativeTest.java
           cat app/src/main/java/net/kdt/pojavlaunch/CriticalNativeTest.java
           ls -la app/src/main/jniLibs/arm64-v8a app/src/main/assets/components/jre
 

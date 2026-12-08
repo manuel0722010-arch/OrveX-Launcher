@@ -90,7 +90,7 @@ object JavaTest {
                 Os.setenv("PATH", jre.path + "/bin:" + (Os.getenv("PATH") ?: ""), true)
 
                 p("Cargando libpojavexec...")
-                System.loadLibrary("pojavexec")
+                Class.forName("org.lwjgl.glfw.CallbackBridge")
                 JREUtils.setLdLibraryPath("$server:$ld")
                 for (n in listOf(
                     "$libDir/jli/libjli.so", "$server/libjvm.so", "$libDir/libverify.so",

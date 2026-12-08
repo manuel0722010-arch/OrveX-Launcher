@@ -11,9 +11,9 @@ android {
     defaultConfig {
         applicationId = "com.warden.launcher"
         minSdk = 24
-        targetSdk = 34
+        targetSdk = 28
         versionCode = 1
-        versionName = "0.1"
+        versionName = "0.4"
         ndk { abiFilters.add("arm64-v8a") }
     }
 
@@ -29,11 +29,11 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
-    buildFeatures {
-        compose = true
-    }
     packaging {
         jniLibs { useLegacyPackaging = true }
+    }
+    buildFeatures {
+        compose = true
     }
 }
 

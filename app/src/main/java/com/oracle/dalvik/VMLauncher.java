@@ -1,7 +1,6 @@
 package com.oracle.dalvik;
 
-/** Nombre y paquete exactos que espera libpojavexec.so (no cambiar). */
+/** Puente hacia libpojavexec.so (PojavLauncher, LGPL-3.0). El nombre debe ser exacto. */
 public final class VMLauncher {
-    private VMLauncher() {}
     public static native int launchJVM(String[] args);
 }

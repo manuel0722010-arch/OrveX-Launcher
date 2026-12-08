@@ -230,7 +230,7 @@ fun App() {
                     Modifier.fillMaxSize().padding(16.dp),
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    Glass(Modifier.width(180.dp).fillMaxHeight()) {
+                    Glass(Modifier.width(180.dp).fillMaxHeight().verticalScroll(rememberScrollState())) {
                         Image(
                             painterResource(R.drawable.logo_rz), null,
                             Modifier.size(64.dp).clip(RoundedCornerShape(14.dp))

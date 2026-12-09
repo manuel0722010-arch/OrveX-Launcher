@@ -91,6 +91,7 @@ object JavaTest {
 
                 p("Cargando libpojavexec...")
                 Class.forName("org.lwjgl.glfw.CallbackBridge")
+                p("libpojavexec cargada correctamente")
                 JREUtils.setLdLibraryPath("$server:$ld")
                 for (n in listOf(
                     "$libDir/jli/libjli.so", "$server/libjvm.so", "$libDir/libverify.so",

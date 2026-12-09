@@ -17,8 +17,8 @@ public class CallbackBridge {
     public static volatile int windowWidth, windowHeight;
     public static volatile int physicalWidth, physicalHeight;
     public static float mouseX, mouseY;
-    public static final ByteBuffer sGamepadButtonBuffer;
-    public static final FloatBuffer sGamepadAxisBuffer;
+    public static ByteBuffer sGamepadButtonBuffer;
+    public static FloatBuffer sGamepadAxisBuffer;
 
     private static boolean isGrabbing = false;
 
@@ -54,9 +54,13 @@ public class CallbackBridge {
     private static native ByteBuffer nativeCreateGamepadButtonBuffer();
     private static native ByteBuffer nativeCreateGamepadAxisBuffer();
 
-    static {
-        System.loadLibrary("pojavexec");
+    /** Se llama más adelante, cuando se necesite el mando; no en el arranque. */
+    public static void initGamepadBuffers() {
         sGamepadButtonBuffer = nativeCreateGamepadButtonBuffer();
         sGamepadAxisBuffer = nativeCreateGamepadAxisBuffer().order(ByteOrder.LITTLE_ENDIAN).asFloatBuffer();
+    }
+
+    static {
+        System.loadLibrary("pojavexec");
     }
 }

@@ -35,6 +35,13 @@ jobs:
           cp pojav-src/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/CriticalNativeTest.java app/src/main/java/net/kdt/pojavlaunch/
           sed -i 's/@CriticalNative//; /^import dalvik.annotation.optimization.CriticalNative;/d' app/src/main/java/net/kdt/pojavlaunch/CriticalNativeTest.java
           cat app/src/main/java/net/kdt/pojavlaunch/CriticalNativeTest.java
+          {
+            echo "=== CriticalNativeTest.java (despues de quitar la anotacion) ==="
+            cat app/src/main/java/net/kdt/pojavlaunch/CriticalNativeTest.java
+            echo "=== registerFunctions y alrededores (input_bridge_v3.c) ==="
+            n=$(grep -n "registerFunctions" pojav-src/app_pojavlauncher/src/main/jni/input_bridge_v3.c | tail -1 | cut -d: -f1)
+            sed -n "$((n-60)),$((n+60))p" pojav-src/app_pojavlauncher/src/main/jni/input_bridge_v3.c
+          } > pojav-notas.txt 2>&1 || true
           ls -la app/src/main/jniLibs/arm64-v8a app/src/main/assets/components/jre
 
       - name: Compilar
@@ -49,3 +56,10 @@ jobs:
         with:
           name: MiLauncher-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pojav-notas
+          path: pojav-notas.txt
+          if-no-files-found: ignore

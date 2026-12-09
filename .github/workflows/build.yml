@@ -31,6 +31,10 @@ jobs:
           mkdir -p app/src/main/assets/components/jre
           cp pojav-x/assets/components/jre/universal.tar.xz pojav-x/assets/components/jre/bin-arm64.tar.xz app/src/main/assets/components/jre/
           git clone --depth 1 -b v3_openjdk https://github.com/PojavLauncherTeam/PojavLauncher.git pojav-src
+          V=$(grep -rhoE "bytehook:[0-9]+(\.[0-9]+)+" pojav-src --include=*.gradle --include=*.kts | head -1 | cut -d: -f2)
+          [ -z "$V" ] && V=1.0.10
+          echo "version de bytehook: $V"
+          sed -i "s/BYTEHOOK_VERSION/$V/" app/build.gradle.kts
           mkdir -p app/src/main/java/net/kdt/pojavlaunch
           cp pojav-src/app_pojavlauncher/src/main/java/net/kdt/pojavlaunch/CriticalNativeTest.java app/src/main/java/net/kdt/pojavlaunch/
           sed -i 's/@CriticalNative//; /^import dalvik.annotation.optimization.CriticalNative;/d' app/src/main/java/net/kdt/pojavlaunch/CriticalNativeTest.java

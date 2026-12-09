@@ -30,7 +30,10 @@ android {
         jvmTarget = "17"
     }
     packaging {
-        jniLibs { useLegacyPackaging = true }
+        jniLibs {
+            useLegacyPackaging = true
+            pickFirsts += "**/libbytehook.so"
+        }
     }
     buildFeatures {
         compose = true
@@ -43,6 +46,7 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("org.apache.commons:commons-compress:1.21")
     implementation("org.tukaani:xz:1.9")
+    implementation("com.bytedance:bytehook:BYTEHOOK_VERSION")
     implementation("androidx.activity:activity-compose:1.9.2")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.material3:material3")

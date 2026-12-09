@@ -4,6 +4,11 @@ import android.content.Context
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.animation.Crossfade
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.delay
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -184,7 +189,17 @@ class MainActivity : ComponentActivity() {
         }
         Account.load(this)
         Mc.loadVersions()
-        setContent { if (Account.name.isEmpty()) LoginScreen() else App() }
+        setContent {
+            var stage by remember { mutableIntStateOf(0) }
+            Crossfade(targetState = stage, animationSpec = tween(500), label = "stage") { s ->
+                when {
+                    s == 0 -> SplashScreen { stage = 1 }
+                    s == 1 -> EnterScreen { stage = 2 }
+                    Account.name.isEmpty() -> LoginScreen()
+                    else -> App()
+                }
+            }
+        }
     }
 }
 
@@ -379,5 +394,78 @@ fun JavaScreen() {
     Spacer(Modifier.height(8.dp))
     Column(Modifier.fillMaxWidth().heightIn(max = 230.dp).verticalScroll(rememberScrollState())) {
         Text(JavaTest.log, fontSize = 12.sp)
+    }
+}
+
+@Composable
+fun SplashScreen(onDone: () -> Unit) {
+    var go by remember { mutableStateOf(false) }
+    val a by animateFloatAsState(if (go) 1f else 0f, tween(900), label = "a")
+    val sc by animateFloatAsState(if (go) 1f else 0.7f, tween(900), label = "sc")
+    val prog by animateFloatAsState(if (go) 1f else 0f, tween(2200), label = "prog")
+    LaunchedEffect(Unit) {
+        go = true
+        delay(2500)
+        onDone()
+    }
+    MaterialTheme(colorScheme = darkColorScheme(primary = Purple)) {
+        Surface(color = Color.Black, contentColor = Color.White, modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    modifier = Modifier.graphicsLayer { alpha = a; scaleX = sc; scaleY = sc }
+                ) {
+                    Image(
+                        painterResource(R.drawable.logo_rz), null,
+                        Modifier.size(110.dp).clip(RoundedCornerShape(24.dp))
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Text("RZ Launcher", fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                }
+                Box(Modifier.fillMaxSize().padding(bottom = 32.dp), contentAlignment = Alignment.BottomCenter) {
+                    LinearProgressIndicator(
+                        progress = { prog },
+                        modifier = Modifier.width(220.dp),
+                        color = Purple,
+                        trackColor = Color(0x33FFFFFF)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun EnterScreen(onEnter: () -> Unit) {
+    MaterialTheme(colorScheme = darkColorScheme(primary = Purple)) {
+        Surface(color = Color.Black, contentColor = Color.White, modifier = Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                Image(
+                    painterResource(R.drawable.bg_forest), null,
+                    Modifier.fillMaxSize(), contentScale = ContentScale.Crop
+                )
+                Box(Modifier.fillMaxSize().background(Color(0x66000000)))
+                Glass(Modifier.width(380.dp)) {
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Image(
+                            painterResource(R.drawable.logo_rz), null,
+                            Modifier.size(72.dp).clip(RoundedCornerShape(16.dp))
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text("RZ Launcher", fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                        Text("Minecraft Java en tu celular", fontSize = 13.sp)
+                        Spacer(Modifier.height(16.dp))
+                        Button(onClick = onEnter, modifier = Modifier.fillMaxWidth().height(50.dp)) {
+                            Text("ENTRAR", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Text(
+                    "Usa componentes de PojavLauncher (LGPL-3.0)",
+                    fontSize = 11.sp,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(8.dp)
+                )
+            }
+        }
     }
 }

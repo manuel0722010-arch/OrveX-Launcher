@@ -25,6 +25,20 @@ object JavaTest {
         try { progressFile?.appendText(s + "\n") } catch (_: Exception) {}
     }
 
+    private fun dumpThreads() {
+        try {
+            val dirs = File("/proc/self/task").listFiles() ?: return
+            p("--- hilos del proceso (${dirs.size}) ---")
+            for (d in dirs.sortedBy { it.name }.take(40)) {
+                val comm = try { File(d, "comm").readText().trim() } catch (e: Exception) { "?" }
+                val wch = try { File(d, "wchan").readText().trim() } catch (e: Exception) { "" }
+                p("${d.name} $comm $wch")
+            }
+        } catch (e: Throwable) {
+            p("no pude listar hilos: $e")
+        }
+    }
+
     fun loadPrevious(ctx: Context) {
         if (running || log.isNotEmpty()) return
         val f = File(ctx.applicationContext.filesDir, "java_progress.log")
@@ -142,14 +156,41 @@ object JavaTest {
                 logFile.delete()
                 val saveOut = Os.dup(FileDescriptor.out)
                 val saveErr = Os.dup(FileDescriptor.err)
+                val done = java.util.concurrent.atomic.AtomicBoolean(false)
+                Thread {
+                    var seen = 0
+                    var t = 0
+                    while (!done.get() && t < 120) {
+                        Thread.sleep(1000)
+                        t++
+                        try {
+                            if (logFile.exists()) {
+                                val s = logFile.readText()
+                                if (s.length > seen) { p("[java] " + s.substring(seen)); seen = s.length }
+                            }
+                        } catch (_: Exception) {}
+                        if (t == 8 || t == 30) dumpThreads()
+                    }
+                }.start()
                 var code: Int
                 FileOutputStream(logFile).use { f ->
                     Os.dup2(f.fd, 1)
                     Os.dup2(f.fd, 2)
-                    code = VMLauncher.launchJVM(arrayOf("java", "-Xms32M", "-Xmx256M", "-version"))
+                    code = VMLauncher.launchJVM(arrayOf(
+                        "java", "-Xms64M", "-Xmx256M",
+                        "-Djava.home=${jre.path}",
+                        "-Djava.io.tmpdir=${app.cacheDir.path}",
+                        "-Duser.home=${app.filesDir.path}",
+                        "-Dos.name=Linux",
+                        "-Dos.version=Android-${android.os.Build.VERSION.RELEASE}",
+                        "-Djdk.lang.Process.launchMechanism=FORK",
+                        "-XX:ActiveProcessorCount=${java.lang.Runtime.getRuntime().availableProcessors()}",
+                        "-version"
+                    ))
                 }
                 Os.dup2(saveOut, 1)
                 Os.dup2(saveErr, 2)
+                done.set(true)
                 p("Código de salida: $code")
                 p("--- salida de Java ---")
                 p(if (logFile.exists()) logFile.readText() else "(sin salida)")

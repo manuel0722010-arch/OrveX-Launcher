@@ -28,7 +28,38 @@ object JavaTest {
     fun loadPrevious(ctx: Context) {
         if (running || log.isNotEmpty()) return
         val f = File(ctx.applicationContext.filesDir, "java_progress.log")
-        if (f.exists() && f.length() > 0) log = "Registro de la última vez:\n" + f.readText()
+        if (f.exists() && f.length() > 0) log = "Registro de la última vez:\n" + f.readText() + exitInfo(ctx)
+    }
+
+    /** Pregunta a Android por qué se cerró el proceso la última vez (Android 11 o más). */
+    private fun exitInfo(ctx: Context): String {
+        if (android.os.Build.VERSION.SDK_INT < 30) return ""
+        return try {
+            val am = ctx.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+            val i = am.getHistoricalProcessExitReasons(ctx.packageName, 0, 1).firstOrNull() ?: return ""
+            val sb = StringBuilder("\n--- Último cierre ---\nrazón=${i.reason} estado=${i.status} ${i.description}\n")
+            if (i.reason == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE) {
+                val bytes = i.traceInputStream?.use { it.readBytes() }
+                if (bytes != null) {
+                    val strs = ArrayList<String>()
+                    val cur = StringBuilder()
+                    for (b in bytes) {
+                        val c = b.toInt() and 0xFF
+                        if (c in 32..126) cur.append(c.toChar()) else {
+                            if (cur.length >= 6) strs.add(cur.toString())
+                            cur.setLength(0)
+                        }
+                    }
+                    if (cur.length >= 6) strs.add(cur.toString())
+                    val keys = listOf("pojav", "Java_", ".so", "abort", "signal", "JNI", "FATAL", "dlopen", "libjli", "libjvm")
+                    val picked = strs.filter { s -> keys.any { s.contains(it) } }.distinct().take(25)
+                    sb.append((if (picked.isNotEmpty()) picked else strs.take(20)).joinToString("\n"))
+                }
+            }
+            sb.toString()
+        } catch (e: Throwable) {
+            "\n(no pude leer el último cierre: $e)"
+        }
     }
 
     private fun extract(ctx: Context, asset: String, dest: File) {
@@ -92,12 +123,17 @@ object JavaTest {
                 p("Cargando libpojavexec...")
                 Class.forName("org.lwjgl.glfw.CallbackBridge")
                 p("libpojavexec cargada correctamente")
+                p("Preparando JREUtils...")
+                Class.forName("net.kdt.pojavlaunch.utils.JREUtils")
+                p("JREUtils listo; ajustando rutas...")
                 JREUtils.setLdLibraryPath("$server:$ld")
+                p("rutas ajustadas")
                 for (n in listOf(
                     "$libDir/jli/libjli.so", "$server/libjvm.so", "$libDir/libverify.so",
                     "$libDir/libjava.so", "$libDir/libnet.so", "$libDir/libnio.so"
                 )) {
-                    p("dlopen ${File(n).name}: " + JREUtils.dlopen(n))
+                    p("dlopen ${File(n).name} ...")
+                    p("  -> " + JREUtils.dlopen(n))
                 }
                 JREUtils.chdir(app.filesDir.path)
 
